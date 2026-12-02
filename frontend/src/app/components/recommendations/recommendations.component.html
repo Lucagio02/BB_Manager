@@ -1,0 +1,74 @@
+<div class="recommendations-container">
+  <div class="header-section">
+    <h1>🤝 Consigli & Convenzioni per i Nostri Ospiti</h1>
+    <p class="subtitle">
+      Scopri i migliori ristoranti, spiagge, tour e servizi della zona selezionati personalmente da noi, 
+      con sconti esclusivi riservati a chi soggiorna nel nostro Bed & Breakfast.
+    </p>
+  </div>
+
+  @if (errorMessage) {
+    <div class="alert alert-danger">⚠️ {{ errorMessage }}</div>
+  }
+
+  <!-- Filtro per Categoria -->
+  <div class="categories-bar">
+    @for (cat of categories; track cat) {
+      <button
+        (click)="filterByCategory(cat)"
+        [class.active]="selectedCategory === cat"
+        class="category-btn"
+      >
+        {{ cat }}
+      </button>
+    }
+  </div>
+
+  @if (loading) {
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <p>Caricamento consigli e convenzioni...</p>
+    </div>
+  } @else if (recommendations.length === 0) {
+    <div class="empty-box card">
+      <p>Nessuna convenzione trovata per questa categoria al momento.</p>
+    </div>
+  } @else {
+    <div class="recommendations-grid">
+      @for (rec of recommendations; track rec.id) {
+        <div class="card rec-card">
+          <div class="rec-image-container">
+            @if (rec.imageUrl) {
+              <img [src]="rec.imageUrl" [alt]="rec.titolo" class="rec-photo" />
+            } @else {
+              <div class="rec-placeholder">
+                <span class="placeholder-icon">⭐</span>
+              </div>
+            }
+            <span class="badge badge-category">{{ rec.categoria }}</span>
+          </div>
+
+          <div class="rec-content">
+            <h3 class="rec-title">{{ rec.titolo }}</h3>
+            <p class="rec-desc">{{ rec.descrizione }}</p>
+
+            @if (rec.scontoConvenzione) {
+              <div class="discount-box">
+                <span class="discount-icon">🎁</span>
+                <span class="discount-text">{{ rec.scontoConvenzione }}</span>
+              </div>
+            }
+
+            <div class="rec-footer">
+              @if (rec.link) {
+                <a [href]="rec.link" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                  🌐 Visita il Sito / Mappa ➔
+                </a>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -1,10 +1,10 @@
-package org.example.backendo.controller;
+﻿package org.example.backendo.controller;
 
 import jakarta.validation.Valid;
-import org.example.backendo.dto.BookingPriceCalculationRequest;
-import org.example.backendo.dto.BookingPriceCalculationResponse;
-import org.example.backendo.dto.DailyRateResponse;
-import org.example.backendo.dto.RoomResponse;
+import org.example.backendo.dto.booking.BookingPriceCalculationRequest;
+import org.example.backendo.dto.booking.BookingPriceCalculationResponse;
+import org.example.backendo.dto.room.DailyRateResponse;
+import org.example.backendo.dto.room.RoomResponse;
 import org.example.backendo.model.Room;
 import org.example.backendo.model.RoomDailyRate;
 import org.example.backendo.service.BookingService;
@@ -96,9 +96,11 @@ public class RoomController {
         return RoomResponse.builder()
                 .id(room.getId())
                 .nomeStanza(room.getNomeStanza())
+                .postiMinimi(room.getPostiMinimi() != null ? room.getPostiMinimi() : 1)
                 .postiLetto(room.getPostiLetto())
                 .prezzoPerNotte(room.getPrezzoPerNotte())
                 .descrizione(room.getDescrizione())
+                .imageUrl(room.getImageUrl())
                 .disponibile(room.getDisponibile())
                 .build();
     }

@@ -1,6 +1,6 @@
-package org.example.backendo.service;
+﻿package org.example.backendo.service;
 
-import org.example.backendo.dto.RegisterRequest;
+import org.example.backendo.dto.auth.RegisterRequest;
 import org.example.backendo.model.User;
 import org.example.backendo.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;

@@ -1,17 +1,14 @@
-package org.example.backendo.controller;
+﻿package org.example.backendo.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.example.backendo.dto.DailyRateRangeRequest;
-import org.example.backendo.dto.PricingConfigRequest;
-import org.example.backendo.dto.RoomRequest;
+import org.example.backendo.dto.room.DailyRateRangeRequest;
+import org.example.backendo.dto.room.RoomRequest;
 import org.example.backendo.model.Booking;
-import org.example.backendo.model.PricingConfig;
 import org.example.backendo.model.Room;
 import org.example.backendo.model.RoomDailyRate;
 import org.example.backendo.model.User;
 import org.example.backendo.repository.BookingRepository;
-import org.example.backendo.service.PricingConfigService;
 import org.example.backendo.service.RoomService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,9 +40,6 @@ class AdminControllerTest {
 
     @Mock
     private BookingRepository bookingRepository;
-
-    @Mock
-    private PricingConfigService pricingConfigService;
 
     @InjectMocks
     private AdminController adminController;
@@ -144,28 +138,5 @@ class AdminControllerTest {
                 .andExpect(jsonPath("$[0].id").value(10))
                 .andExpect(jsonPath("$[0].stato").value("IN_ATTESA"))
                 .andExpect(jsonPath("$[0].userName").value("Luca Bianchi"));
-    }
-
-    @Test
-    void updatePricingConfig_success() throws Exception {
-        PricingConfigRequest request = PricingConfigRequest.builder()
-                .supplementoOspiteExtra(30.0)
-                .moltiplicatoreAgosto(1.6)
-                .build();
-
-        PricingConfig updated = PricingConfig.builder()
-                .id(1L)
-                .supplementoOspiteExtra(30.0)
-                .moltiplicatoreAgosto(1.6)
-                .build();
-
-        when(pricingConfigService.updateConfig(any(PricingConfigRequest.class))).thenReturn(updated);
-
-        mockMvc.perform(put("/api/admin/pricing-config")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.supplementoOspiteExtra").value(30.0))
-                .andExpect(jsonPath("$.moltiplicatoreAgosto").value(1.6));
     }
 }

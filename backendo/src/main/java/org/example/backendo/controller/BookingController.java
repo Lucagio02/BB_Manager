@@ -1,8 +1,8 @@
-package org.example.backendo.controller;
+﻿package org.example.backendo.controller;
 
 import jakarta.validation.Valid;
-import org.example.backendo.dto.BookingCreateRequest;
-import org.example.backendo.dto.BookingResponse;
+import org.example.backendo.dto.booking.BookingCreateRequest;
+import org.example.backendo.dto.booking.BookingResponse;
 import org.example.backendo.model.Booking;
 import org.example.backendo.security.CustomUserDetails;
 import org.example.backendo.service.BookingService;

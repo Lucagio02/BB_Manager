@@ -1,0 +1,176 @@
+<div class="rooms-container">
+  <div class="header-section">
+    <h1>Le Nostre Camere & Tariffe</h1>
+    <p class="subtitle">Scegli la sistemazione ideale per la tua vacanza. Tariffe trasparenti e calcolo dinamico in tempo reale.</p>
+  </div>
+
+  @if (errorMessage) {
+    <div class="alert alert-danger">
+      ⚠️ {{ errorMessage }}
+    </div>
+  }
+
+  @if (loading) {
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <p>Caricamento stanze dal server...</p>
+    </div>
+  } @else if (rooms.length === 0) {
+    <div class="empty-box card">
+      <p>Nessuna camera attualmente configurata nel sistema.</p>
+      @if (authService.isAdmin()) {
+        <a routerLink="/admin" class="btn btn-primary" style="margin-top: 12px;">Vai al Pannello Admin per crearne una</a>
+      }
+    </div>
+  } @else {
+    <div class="rooms-grid">
+      @for (room of rooms; track room.id) {
+        <div class="card room-card">
+          <div class="room-image-container">
+            @if (room.imageUrl) {
+              <img [src]="room.imageUrl" [alt]="room.nomeStanza" class="room-photo" />
+            } @else {
+              <div class="room-image-placeholder">
+                <span class="room-icon">🛏️</span>
+              </div>
+            }
+            <span class="badge" [class.badge-confermata]="room.disponibile" [class.badge-scaduta]="!room.disponibile">
+              {{ room.disponibile ? 'Disponibile' : 'Non disponibile' }}
+            </span>
+          </div>
+
+          <div class="room-content">
+            <h3 class="room-title">{{ room.nomeStanza }}</h3>
+            <p class="room-desc">{{ room.descrizione || 'Accogliente camera dotata di tutti i comfort moderni, bagno privato e connessione Wi-Fi ad alta velocità.' }}</p>
+
+            <div class="room-features">
+              <span class="feature-item">👥 Da {{ room.postiMinimi || 1 }} a {{ room.postiLetto }} ospiti</span>
+              <span class="feature-item">📶 Wi-Fi Gratuito</span>
+              <span class="feature-item">❄️ Climatizzatore</span>
+            </div>
+
+            <div class="room-footer">
+              <div class="price-box">
+                <span class="price-label">Prezzo a persona:</span>
+                <span class="price-val">€{{ room.prezzoPerNotte }}</span>
+                <span class="price-unit">/ notte</span>
+              </div>
+
+              <button
+                (click)="openBookingModal(room)"
+                [disabled]="!room.disponibile"
+                class="btn btn-accent"
+              >
+                📅 Calcola & Prenota
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Modale di Preventivo e Prenotazione -->
+@if (selectedRoom) {
+  <div class="modal-backdrop" (click)="closeBookingModal()">
+    <div class="modal-card card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Prenotazione: {{ selectedRoom.nomeStanza }}</h2>
+        <button (click)="closeBookingModal()" class="close-btn">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-info">
+          Seleziona le date del soggiorno e gli ospiti per verificare la disponibilità e calcolare il prezzo esatto notte per notte.
+        </p>
+
+        @if (calculationError) {
+          <div class="alert alert-danger">⚠️ {{ calculationError }}</div>
+        }
+        @if (bookingError) {
+          <div class="alert alert-danger">⚠️ {{ bookingError }}</div>
+        }
+
+        <div class="form-row">
+          <div class="form-group col">
+            <label for="modal-checkIn">Data Check-In</label>
+            <input
+              type="date"
+              id="modal-checkIn"
+              [(ngModel)]="checkIn"
+              (change)="calculationResult = null"
+              class="form-control"
+            />
+          </div>
+
+          <div class="form-group col">
+            <label for="modal-checkOut">Data Check-Out</label>
+            <input
+              type="date"
+              id="modal-checkOut"
+              [(ngModel)]="checkOut"
+              (change)="calculationResult = null"
+              class="form-control"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="modal-ospiti">Numero di Ospiti (Min: {{ selectedRoom.postiMinimi || 1 }} - Max: {{ selectedRoom.postiLetto }})</label>
+          <select
+            id="modal-ospiti"
+            [(ngModel)]="numeroOspiti"
+            (change)="calculationResult = null"
+            class="form-control"
+          >
+            @for (opt of getGuestOptions(selectedRoom); track opt) {
+              <option [value]="opt">{{ opt }} {{ opt === 1 ? 'Ospite' : 'Ospiti' }}</option>
+            }
+          </select>
+          <small class="helper-text">La tariffa viene applicata a persona per ciascuna notte di soggiorno.</small>
+        </div>
+
+        <div class="calc-btn-container">
+          <button (click)="onCalculatePrice()" [disabled]="calculating" class="btn btn-secondary btn-block">
+            {{ calculating ? 'Calcolo tariffe...' : '🔍 Calcola Preventivo Dettagliato' }}
+          </button>
+        </div>
+
+        <!-- Box Risultato Preventivo Dinamico -->
+        @if (calculationResult) {
+          <div class="quotation-card">
+            <h4>Riepilogo Preventivo Soggiorno</h4>
+            <div class="quote-row">
+              <span>Notti di soggiorno:</span>
+              <strong>{{ calculationResult.numeroNotti }} notti</strong>
+            </div>
+            <div class="quote-row">
+              <span>Ospiti totali:</span>
+              <strong>{{ calculationResult.numeroOspiti }} persone</strong>
+            </div>
+            <div class="quote-row quote-total">
+              <span>Prezzo Totale Calcolato:</span>
+              <strong class="total-amount">€{{ calculationResult.prezzoTotale }}</strong>
+            </div>
+            <p class="quote-note">
+              ✓ Calcolato come: Tariffa a persona × {{ calculationResult.numeroOspiti }} persone × {{ calculationResult.numeroNotti }} notti (incluse eventuali tariffe da calendario).
+            </p>
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button (click)="closeBookingModal()" class="btn btn-secondary">Annulla</button>
+        
+        <button
+          (click)="onConfirmHold()"
+          [disabled]="bookingLoading"
+          class="btn btn-accent"
+        >
+          {{ bookingLoading ? 'Blocco stanza in corso...' : '🔒 Blocca Stanza per 10 min' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

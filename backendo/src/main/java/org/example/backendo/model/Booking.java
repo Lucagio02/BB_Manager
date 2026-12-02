@@ -43,10 +43,10 @@ public class Booking {
     @Column(nullable = false)
     private String stato;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "integer default 1")
     private Integer numeroOspiti;
 
-    @Column(nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false, columnDefinition = "timestamp default now()")
     private LocalDateTime createdAt;
 
     @PrePersist

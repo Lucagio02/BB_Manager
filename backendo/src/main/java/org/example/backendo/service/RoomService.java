@@ -32,6 +32,12 @@ public class RoomService {
         if (existingRoom.isPresent()) {
             throw new RuntimeException("Esiste già una stanza chiamata: " + room.getNomeStanza());
         }
+        if (room.getPostiMinimi() == null || room.getPostiMinimi() < 1) {
+            room.setPostiMinimi(1);
+        }
+        if (room.getPostiLetto() != null && room.getPostiMinimi() > room.getPostiLetto()) {
+            throw new IllegalArgumentException("Il numero minimo di ospiti non può superare la capienza massima");
+        }
         if (room.getDisponibile() == null) {
             room.setDisponibile(true);
         }
@@ -147,9 +153,13 @@ public class RoomService {
         }
 
         room.setNomeStanza(updatedRoom.getNomeStanza());
+        if (updatedRoom.getPostiMinimi() != null) {
+            room.setPostiMinimi(updatedRoom.getPostiMinimi());
+        }
         room.setPostiLetto(updatedRoom.getPostiLetto());
         room.setPrezzoPerNotte(updatedRoom.getPrezzoPerNotte());
         room.setDescrizione(updatedRoom.getDescrizione());
+        room.setImageUrl(updatedRoom.getImageUrl());
         if (updatedRoom.getDisponibile() != null) {
             room.setDisponibile(updatedRoom.getDisponibile());
         }

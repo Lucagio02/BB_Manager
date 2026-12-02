@@ -1,0 +1,40 @@
+<nav class="navbar">
+  <div class="nav-container">
+    <a routerLink="/rooms" class="brand">
+      <span class="brand-icon">🏨</span>
+      <span class="brand-text">BB-Manager</span>
+    </a>
+
+    <div class="nav-links">
+      <a routerLink="/rooms" routerLinkActive="active" class="nav-item">Stanze & Tariffe</a>
+      <a routerLink="/consigli" routerLinkActive="active" class="nav-item">🤝 Consigli & Partner</a>
+
+      @if (authService.isAuthenticated()) {
+        <a routerLink="/my-bookings" routerLinkActive="active" class="nav-item">Le Mie Prenotazioni</a>
+
+        @if (authService.isAdmin()) {
+          <a routerLink="/admin" routerLinkActive="active" class="nav-item admin-badge-link">
+            👑 Pannello Admin
+          </a>
+        }
+      }
+    </div>
+
+    <div class="nav-auth">
+      @if (authService.isAuthenticated()) {
+        <div class="user-info">
+          <span class="user-name">👤 {{ authService.currentUser()?.nome }} {{ authService.currentUser()?.cognome }}</span>
+          <span class="badge" [class.badge-admin]="authService.isAdmin()" [class.badge-confermata]="authService.isGuest()">
+            {{ authService.isAdmin() ? 'ADMIN' : 'OSPITE' }}
+          </span>
+          <button (click)="onLogout()" class="btn btn-secondary btn-sm">Esci</button>
+        </div>
+      } @else {
+        <div class="auth-buttons">
+          <a routerLink="/login" class="btn btn-outline btn-sm">Accedi</a>
+          <a routerLink="/register" class="btn btn-accent btn-sm">Registrati</a>
+        </div>
+      }
+    </div>
+  </div>
+</nav>

@@ -1,13 +1,14 @@
-package org.example.backendo.controller;
+﻿package org.example.backendo.controller;
 
 import jakarta.validation.Valid;
-import org.example.backendo.dto.*;
+import org.example.backendo.dto.auth.*;
+import org.example.backendo.dto.room.*;
+import org.example.backendo.dto.booking.*;
+import org.example.backendo.dto.recommendation.*;
 import org.example.backendo.model.Booking;
-import org.example.backendo.model.PricingConfig;
 import org.example.backendo.model.Room;
 import org.example.backendo.model.RoomDailyRate;
 import org.example.backendo.repository.BookingRepository;
-import org.example.backendo.service.PricingConfigService;
 import org.example.backendo.service.RoomService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,14 +23,11 @@ public class AdminController {
 
     private final RoomService roomService;
     private final BookingRepository bookingRepository;
-    private final PricingConfigService pricingConfigService;
 
     public AdminController(RoomService roomService,
-                           BookingRepository bookingRepository,
-                           PricingConfigService pricingConfigService) {
+                           BookingRepository bookingRepository) {
         this.roomService = roomService;
         this.bookingRepository = bookingRepository;
-        this.pricingConfigService = pricingConfigService;
     }
 
     // --- GESTIONE STANZE ---
@@ -38,9 +36,11 @@ public class AdminController {
     public ResponseEntity<RoomResponse> createRoom(@Valid @RequestBody RoomRequest request) {
         Room room = Room.builder()
                 .nomeStanza(request.getNomeStanza())
+                .postiMinimi(request.getPostiMinimi() != null ? request.getPostiMinimi() : 1)
                 .postiLetto(request.getPostiLetto())
                 .prezzoPerNotte(request.getPrezzoPerNotte())
                 .descrizione(request.getDescrizione())
+                .imageUrl(request.getImageUrl())
                 .Disponibile(request.getDisponibile() != null ? request.getDisponibile() : true)
                 .build();
 
@@ -52,9 +52,11 @@ public class AdminController {
     public ResponseEntity<RoomResponse> updateRoom(@PathVariable Long id, @Valid @RequestBody RoomRequest request) {
         Room room = Room.builder()
                 .nomeStanza(request.getNomeStanza())
+                .postiMinimi(request.getPostiMinimi())
                 .postiLetto(request.getPostiLetto())
                 .prezzoPerNotte(request.getPrezzoPerNotte())
                 .descrizione(request.getDescrizione())
+                .imageUrl(request.getImageUrl())
                 .Disponibile(request.getDisponibile())
                 .build();
 
@@ -122,25 +124,15 @@ public class AdminController {
         return ResponseEntity.ok(response);
     }
 
-    // --- GESTIONE CONFIGURAZIONE PREZZI GLOBALI ---
-
-    @GetMapping("/pricing-config")
-    public ResponseEntity<PricingConfig> getPricingConfig() {
-        return ResponseEntity.ok(pricingConfigService.getConfig());
-    }
-
-    @PutMapping("/pricing-config")
-    public ResponseEntity<PricingConfig> updatePricingConfig(@Valid @RequestBody PricingConfigRequest request) {
-        return ResponseEntity.ok(pricingConfigService.updateConfig(request));
-    }
-
     private RoomResponse mapToRoomResponse(Room room) {
         return RoomResponse.builder()
                 .id(room.getId())
                 .nomeStanza(room.getNomeStanza())
+                .postiMinimi(room.getPostiMinimi() != null ? room.getPostiMinimi() : 1)
                 .postiLetto(room.getPostiLetto())
                 .prezzoPerNotte(room.getPrezzoPerNotte())
                 .descrizione(room.getDescrizione())
+                .imageUrl(room.getImageUrl())
                 .disponibile(room.getDisponibile())
                 .build();
     }

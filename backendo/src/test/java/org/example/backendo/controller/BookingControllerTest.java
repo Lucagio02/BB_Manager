@@ -1,8 +1,8 @@
-package org.example.backendo.controller;
+﻿package org.example.backendo.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.example.backendo.dto.BookingCreateRequest;
+import org.example.backendo.dto.booking.BookingCreateRequest;
 import org.example.backendo.model.Booking;
 import org.example.backendo.model.Room;
 import org.example.backendo.model.User;

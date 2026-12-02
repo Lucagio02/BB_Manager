@@ -1,0 +1,482 @@
+<div class="admin-container">
+  <div class="header-section">
+    <h1>👑 Pannello di Controllo Amministratore</h1>
+    <p class="subtitle">Gestisci il catalogo camere con foto e capienze, imposta tariffe flessibili, monitora le prenotazioni e cura i partner locali del B&B.</p>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success">✅ {{ successMessage }}</div>
+  }
+  @if (errorMessage) {
+    <div class="alert alert-danger">⚠️ {{ errorMessage }}</div>
+  }
+
+  <!-- Tab di Navigazione Amministrazione -->
+  <div class="admin-tabs">
+    <button
+      (click)="activeTab = 'rooms'"
+      [class.active]="activeTab === 'rooms'"
+      class="tab-btn"
+    >
+      🛏️ Gestione Camere ({{ rooms.length }})
+    </button>
+    <button
+      (click)="activeTab = 'rates'"
+      [class.active]="activeTab === 'rates'"
+      class="tab-btn"
+    >
+      📅 Tariffe da Calendario
+    </button>
+    <button
+      (click)="activeTab = 'bookings'"
+      [class.active]="activeTab === 'bookings'"
+      class="tab-btn"
+    >
+      📋 Registro Prenotazioni ({{ bookings.length }})
+    </button>
+    <button
+      (click)="activeTab = 'recommendations'"
+      [class.active]="activeTab === 'recommendations'"
+      class="tab-btn"
+    >
+      🤝 Consigli & Partner ({{ recommendations.length }})
+    </button>
+  </div>
+
+  <!-- TAB 1: GESTIONE CAMERE -->
+  @if (activeTab === 'rooms') {
+    <div class="tab-content card">
+      <div class="content-header">
+        <div>
+          <h3>Catalogo Camere</h3>
+          <p class="section-desc">Aggiungi, modifica, imposta capienze (min/max), foto e tariffe a persona.</p>
+        </div>
+        <button (click)="openAddRoomModal()" class="btn btn-primary">
+          ➕ Aggiungi Nuova Camera
+        </button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Foto</th>
+              <th>Nome Camera</th>
+              <th>Capienza Ospiti</th>
+              <th>Tariffa Persona / Notte</th>
+              <th>Stato</th>
+              <th>Azioni</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (room of rooms; track room.id) {
+              <tr>
+                <td>#{{ room.id }}</td>
+                <td>
+                  @if (room.imageUrl) {
+                    <img [src]="room.imageUrl" [alt]="room.nomeStanza" class="table-thumb" />
+                  } @else {
+                    <div class="table-thumb-placeholder">🛏️</div>
+                  }
+                </td>
+                <td><strong>{{ room.nomeStanza }}</strong></td>
+                <td>👥 Da {{ room.postiMinimi || 1 }} a {{ room.postiLetto }} ospiti</td>
+                <td><strong>€{{ room.prezzoPerNotte }}</strong> <small class="text-muted">/ persona</small></td>
+                <td>
+                  <span class="badge" [class.badge-confermata]="room.disponibile" [class.badge-scaduta]="!room.disponibile">
+                    {{ room.disponibile ? 'Attiva' : 'Disabilitata' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <button (click)="openEditRoomModal(room)" class="btn btn-secondary btn-xs">Modifica</button>
+                    <button (click)="deleteRoom(room.id)" class="btn btn-danger btn-xs">Elimina</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 2: TARIFFE DA CALENDARIO -->
+  @if (activeTab === 'rates') {
+    <div class="tab-content card">
+      <div class="content-header">
+        <div>
+          <h3>Tariffe Dinamiche Proprietario</h3>
+          <p class="section-desc">Personalizza il prezzo a persona per notte su un intervallo di date (es. ponti, weekend, alta stagione estiva).</p>
+        </div>
+      </div>
+
+      <div class="rates-form">
+        <div class="form-group">
+          <label for="rate-room">Seleziona Camera</label>
+          <select id="rate-room" [(ngModel)]="selectedRoomForRates" class="form-control">
+            @for (r of rooms; track r.id) {
+              <option [value]="r.id">{{ r.nomeStanza }} (Tariffa base: €{{ r.prezzoPerNotte }}/persona)</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col">
+            <label for="rate-start">Data Inizio Intervallo</label>
+            <input type="date" id="rate-start" [(ngModel)]="ratesStartDate" class="form-control" />
+          </div>
+
+          <div class="form-group col">
+            <label for="rate-end">Data Fine Intervallo</label>
+            <input type="date" id="rate-end" [(ngModel)]="ratesEndDate" class="form-control" />
+          </div>
+
+          <div class="form-group col">
+            <label for="rate-price">Prezzo a Persona / Notte (€)</label>
+            <input type="number" id="rate-price" [(ngModel)]="ratesPrice" min="1" class="form-control" />
+          </div>
+        </div>
+
+        <button (click)="saveRatesRange()" class="btn btn-accent">
+          💾 Salva Tariffe Calendario
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 3: REGISTRO PRENOTAZIONI -->
+  @if (activeTab === 'bookings') {
+    <div class="tab-content card">
+      <div class="content-header">
+        <div>
+          <h3>Tutte le Prenotazioni</h3>
+          <p class="section-desc">Monitoraggio globale di tutte le prenotazioni, blocchi temporanei (10 min) e stati.</p>
+        </div>
+
+        <div class="filter-box">
+          <label for="status-filter">Filtra per Stato:</label>
+          <select
+            id="status-filter"
+            [(ngModel)]="selectedStatusFilter"
+            (change)="loadBookings()"
+            class="form-control"
+            style="width: 180px; display: inline-block;"
+          >
+            <option value="TUTTI">Tutti gli Stati</option>
+            <option value="IN_ATTESA">IN_ATTESA (Blocco 10m)</option>
+            <option value="CONFERMATA">CONFERMATA</option>
+            <option value="SCADUTA">SCADUTA</option>
+            <option value="CANCELLATA">CANCELLATA</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Cliente</th>
+              <th>Stanza</th>
+              <th>Periodo</th>
+              <th>Ospiti</th>
+              <th>Totale</th>
+              <th>Stato</th>
+              <th>Data Creazione</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of bookings; track b.id) {
+              <tr>
+                <td>#{{ b.id }}</td>
+                <td>
+                  <strong>{{ b.userName }}</strong><br>
+                  <small class="text-muted">{{ b.userEmail }}</small>
+                </td>
+                <td>{{ b.roomName }}</td>
+                <td>{{ b.checkIn }} ➔ {{ b.checkOut }}</td>
+                <td>👥 {{ b.numeroOspiti }}</td>
+                <td><strong>€{{ b.prezzoTotale }}</strong></td>
+                <td>
+                  <span class="badge"
+                    [class.badge-in-attesa]="b.stato === 'IN_ATTESA'"
+                    [class.badge-confermata]="b.stato === 'CONFERMATA'"
+                    [class.badge-scaduta]="b.stato === 'SCADUTA'"
+                    [class.badge-cancellata]="b.stato === 'CANCELLATA'"
+                  >
+                    {{ b.stato }}
+                  </span>
+                </td>
+                <td><small>{{ b.createdAt | date:'dd/MM/yyyy HH:mm' }}</small></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 4: CONSIGLI & PARTNER -->
+  @if (activeTab === 'recommendations') {
+    <div class="tab-content card">
+      <div class="content-header">
+        <div>
+          <h3>🤝 Consigli & Convenzioni Locali</h3>
+          <p class="section-desc">Aggiungi ristoranti convenzionati, spiagge, tour e noleggi da mostrare agli ospiti del B&B.</p>
+        </div>
+        <button (click)="openAddRecModal()" class="btn btn-primary">
+          ➕ Aggiungi Convenzione / Consiglio
+        </button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Foto</th>
+              <th>Titolo</th>
+              <th>Categoria</th>
+              <th>Convenzione / Sconto</th>
+              <th>Link Esterno</th>
+              <th>Azioni</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (rec of recommendations; track rec.id) {
+              <tr>
+                <td>#{{ rec.id }}</td>
+                <td>
+                  @if (rec.imageUrl) {
+                    <img [src]="rec.imageUrl" [alt]="rec.titolo" class="table-thumb" />
+                  } @else {
+                    <div class="table-thumb-placeholder">⭐</div>
+                  }
+                </td>
+                <td>
+                  <strong>{{ rec.titolo }}</strong>
+                  <br>
+                  <small class="text-muted">{{ (rec.descrizione && rec.descrizione.length > 60) ? (rec.descrizione | slice:0:60) + '...' : rec.descrizione }}</small>
+                </td>
+                <td><span class="badge badge-info">{{ rec.categoria }}</span></td>
+                <td>
+                  @if (rec.scontoConvenzione) {
+                    <span class="badge badge-warning">🎁 {{ rec.scontoConvenzione }}</span>
+                  } @else {
+                    <span class="text-muted">-</span>
+                  }
+                </td>
+                <td>
+                  @if (rec.link) {
+                    <a [href]="rec.link" target="_blank" class="external-link">🌐 Apri ➔</a>
+                  } @else {
+                    <span class="text-muted">-</span>
+                  }
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <button (click)="openEditRecModal(rec)" class="btn btn-secondary btn-xs">Modifica</button>
+                    <button (click)="deleteRecommendation(rec.id)" class="btn btn-danger btn-xs">Elimina</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Modale Creazione / Modifica Stanza -->
+@if (showRoomModal) {
+  <div class="modal-backdrop" (click)="showRoomModal = false">
+    <div class="modal-card card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ editingRoomId ? 'Modifica Stanza #' + editingRoomId : 'Aggiungi Nuova Stanza' }}</h2>
+        <button (click)="showRoomModal = false" class="close-btn">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="room-nome">Nome Stanza *</label>
+          <input
+            type="text"
+            id="room-nome"
+            [(ngModel)]="roomForm.nomeStanza"
+            placeholder="es. Suite Vista Mare"
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col">
+            <label for="room-min">Ospiti Minimi *</label>
+            <input
+              type="number"
+              id="room-min"
+              [(ngModel)]="roomForm.postiMinimi"
+              min="1"
+              [max]="roomForm.postiLetto"
+              class="form-control"
+            />
+          </div>
+
+          <div class="form-group col">
+            <label for="room-posti">Posti Letto Max *</label>
+            <input
+              type="number"
+              id="room-posti"
+              [(ngModel)]="roomForm.postiLetto"
+              min="1"
+              max="10"
+              class="form-control"
+            />
+          </div>
+
+          <div class="form-group col">
+            <label for="room-prezzo">Prezzo a Persona (€) *</label>
+            <input
+              type="number"
+              id="room-prezzo"
+              [(ngModel)]="roomForm.prezzoPerNotte"
+              min="1"
+              class="form-control"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="room-image">URL Immagine Stanza</label>
+          <input
+            type="url"
+            id="room-image"
+            [(ngModel)]="roomForm.imageUrl"
+            placeholder="https://images.unsplash.com/photo-..."
+            class="form-control"
+          />
+          @if (roomForm.imageUrl) {
+            <div class="image-preview-box">
+              <img [src]="roomForm.imageUrl" alt="Anteprima stanza" class="image-preview" />
+            </div>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="room-desc">Descrizione della Camera</label>
+          <textarea
+            id="room-desc"
+            [(ngModel)]="roomForm.descrizione"
+            rows="3"
+            placeholder="Descrivi servizi, vista, bagno privato, aria condizionata..."
+            class="form-control"
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>
+            <input type="checkbox" [(ngModel)]="roomForm.disponibile" />
+            Camera attiva e visibile sul catalogo
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button (click)="showRoomModal = false" class="btn btn-secondary">Annulla</button>
+        <button (click)="saveRoom()" class="btn btn-primary">Salva Camera</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modale Creazione / Modifica Raccomandazione & Partner -->
+@if (showRecModal) {
+  <div class="modal-backdrop" (click)="showRecModal = false">
+    <div class="modal-card card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ editingRecId ? 'Modifica Convenzione #' + editingRecId : 'Nuova Convenzione / Consiglio' }}</h2>
+        <button (click)="showRecModal = false" class="close-btn">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group col" style="flex: 2;">
+            <label for="rec-titolo">Nome Attività / Partner *</label>
+            <input
+              type="text"
+              id="rec-titolo"
+              [(ngModel)]="recForm.titolo"
+              placeholder="es. Trattoria del Porto"
+              class="form-control"
+            />
+          </div>
+
+          <div class="form-group col">
+            <label for="rec-categoria">Categoria *</label>
+            <select id="rec-categoria" [(ngModel)]="recForm.categoria" class="form-control">
+              @for (cat of recCategories; track cat) {
+                <option [value]="cat">{{ cat }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="rec-sconto">Convenzione / Sconto Riservato (opzionale)</label>
+          <input
+            type="text"
+            id="rec-sconto"
+            [(ngModel)]="recForm.scontoConvenzione"
+            placeholder="es. Sconto 15% sul conto menzionando il B&B"
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="rec-link">Link Esterno (Sito Web / Google Maps)</label>
+          <input
+            type="url"
+            id="rec-link"
+            [(ngModel)]="recForm.link"
+            placeholder="https://www.esempio.it o link Google Maps"
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="rec-image">URL Immagine di Copertina</label>
+          <input
+            type="url"
+            id="rec-image"
+            [(ngModel)]="recForm.imageUrl"
+            placeholder="https://images.unsplash.com/photo-..."
+            class="form-control"
+          />
+          @if (recForm.imageUrl) {
+            <div class="image-preview-box">
+              <img [src]="recForm.imageUrl" alt="Anteprima copertina" class="image-preview" />
+            </div>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="rec-desc">Descrizione Dettagliata *</label>
+          <textarea
+            id="rec-desc"
+            [(ngModel)]="recForm.descrizione"
+            rows="3"
+            placeholder="Descrivi perché consigli questa attività, le specialità o i servizi offerti..."
+            class="form-control"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button (click)="showRecModal = false" class="btn btn-secondary">Annulla</button>
+        <button (click)="saveRecommendation()" class="btn btn-primary">Salva Convenzione</button>
+      </div>
+    </div>
+  </div>
+}

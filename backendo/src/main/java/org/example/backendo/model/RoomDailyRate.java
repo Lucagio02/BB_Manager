@@ -22,7 +22,7 @@ public class RoomDailyRate {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)//fecthType lazy non carichiamo subito tutta l'entità finche non serve
     @JoinColumn(name = "room_id", nullable = false)
     private Room room;
 

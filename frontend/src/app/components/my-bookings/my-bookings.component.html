@@ -1,0 +1,103 @@
+<div class="my-bookings-container">
+  <div class="header-section">
+    <h1>Le Mie Prenotazioni</h1>
+    <p class="subtitle">Visualizza lo stato dei tuoi soggiorni, conferma i blocchi temporanei o gestisci le prenotazioni.</p>
+  </div>
+
+  @if (actionSuccessMessage) {
+    <div class="alert alert-success">
+      ✅ {{ actionSuccessMessage }}
+    </div>
+  }
+
+  @if (actionErrorMessage) {
+    <div class="alert alert-danger">
+      ⚠️ {{ actionErrorMessage }}
+    </div>
+  }
+
+  @if (loading) {
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <p>Caricamento prenotazioni...</p>
+    </div>
+  } @else if (bookings.length === 0) {
+    <div class="empty-box card">
+      <p>Non hai ancora effettuato alcuna prenotazione.</p>
+      <a routerLink="/rooms" class="btn btn-primary" style="margin-top: 12px;">Esplora le camere disponibili</a>
+    </div>
+  } @else {
+    <div class="bookings-list">
+      @for (booking of bookings; track booking.id) {
+        <div class="card booking-card">
+          <div class="booking-header">
+            <div class="booking-room">
+              <span class="booking-icon">🏨</span>
+              <div>
+                <h3>{{ booking.roomName }}</h3>
+                <span class="booking-id">ID Prenotazione: #{{ booking.id }}</span>
+              </div>
+            </div>
+
+            <span class="badge"
+              [class.badge-in-attesa]="booking.stato === 'IN_ATTESA'"
+              [class.badge-confermata]="booking.stato === 'CONFERMATA'"
+              [class.badge-scaduta]="booking.stato === 'SCADUTA'"
+              [class.badge-cancellata]="booking.stato === 'CANCELLATA'"
+            >
+              {{ booking.stato }}
+            </span>
+          </div>
+
+          <div class="booking-details-grid">
+            <div class="detail-item">
+              <span class="detail-label">Check-In</span>
+              <strong class="detail-val">📅 {{ booking.checkIn }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span class="detail-label">Check-Out</span>
+              <strong class="detail-val">📅 {{ booking.checkOut }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span class="detail-label">Ospiti</span>
+              <strong class="detail-val">👥 {{ booking.numeroOspiti }} persone</strong>
+            </div>
+
+            <div class="detail-item">
+              <span class="detail-label">Prezzo Totale</span>
+              <strong class="detail-val price-highlight">€{{ booking.prezzoTotale }}</strong>
+            </div>
+          </div>
+
+          <!-- Banner specifico se in attesa di conferma con timer 10 minuti -->
+          @if (booking.stato === 'IN_ATTESA') {
+            <div class="hold-warning-box">
+              <span class="clock-icon">⏳</span>
+              <div class="hold-text">
+                <strong>Stanza bloccata per te:</strong>
+                Hai circa <strong>{{ getRemainingMinutes(booking.createdAt) }} minuti</strong> per confermare prima che la camera venga rilasciata e resa disponibile ad altri ospiti.
+              </div>
+            </div>
+          }
+
+          <div class="booking-actions">
+            @if (booking.stato === 'IN_ATTESA') {
+              <button (click)="onConfirm(booking.id)" class="btn btn-success">
+                ✓ Conferma Definitiva
+              </button>
+              <button (click)="onCancel(booking.id)" class="btn btn-secondary">
+                ✕ Rilascia Stanza
+              </button>
+            } @else if (booking.stato === 'CONFERMATA') {
+              <button (click)="onCancel(booking.id)" class="btn btn-danger btn-sm">
+                Annulla Prenotazione
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -1,9 +1,9 @@
-package org.example.backendo.controller;
+﻿package org.example.backendo.controller;
 
 import jakarta.validation.Valid;
-import org.example.backendo.dto.AuthResponse;
-import org.example.backendo.dto.LoginRequest;
-import org.example.backendo.dto.RegisterRequest;
+import org.example.backendo.dto.auth.AuthResponse;
+import org.example.backendo.dto.auth.LoginRequest;
+import org.example.backendo.dto.auth.RegisterRequest;
 import org.example.backendo.model.User;
 import org.example.backendo.security.CustomUserDetails;
 import org.example.backendo.security.JwtTokenProvider;

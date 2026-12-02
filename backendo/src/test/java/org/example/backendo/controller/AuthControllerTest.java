@@ -1,8 +1,8 @@
-package org.example.backendo.controller;
+﻿package org.example.backendo.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.example.backendo.dto.LoginRequest;
-import org.example.backendo.dto.RegisterRequest;
+import org.example.backendo.dto.auth.LoginRequest;
+import org.example.backendo.dto.auth.RegisterRequest;
 import org.example.backendo.model.User;
 import org.example.backendo.security.CustomUserDetails;
 import org.example.backendo.security.JwtTokenProvider;
@@ -56,7 +56,7 @@ class AuthControllerTest {
                 .nome("Mario")
                 .cognome("Rossi")
                 .email("mario@example.com")
-                .password("password123")
+                .password("Password123!")
                 .build();
 
         User savedUser = User.builder()
@@ -86,7 +86,7 @@ class AuthControllerTest {
     void login_success() throws Exception {
         LoginRequest request = LoginRequest.builder()
                 .email("mario@example.com")
-                .password("password123")
+                .password("Password123!")
                 .build();
 
         User user = User.builder()
