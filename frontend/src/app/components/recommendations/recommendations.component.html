@@ -39,7 +39,7 @@
         <div class="card rec-card">
           <div class="rec-image-container">
             @if (rec.imageUrl) {
-              <img [src]="rec.imageUrl" [alt]="rec.titolo" class="rec-photo" />
+              <img [src]="resolveImageUrl(rec.imageUrl)" [alt]="rec.titolo" class="rec-photo" />
             } @else {
               <div class="rec-placeholder">
                 <span class="placeholder-icon">⭐</span>

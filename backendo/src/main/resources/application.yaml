@@ -10,3 +10,17 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/bb-manager
+
+# Configurazione opzionale Stripe e SMTP: se lasciate vuote, funzionano in modalità simulata locale
+app:
+  frontend:
+    url: http://localhost:4200
+  stripe:
+    secret-key: ""
+  mail:
+    from: noreply@bbmanager.it

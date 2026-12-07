@@ -1,4 +1,4 @@
-﻿package org.example.backendo.controller;
+package org.example.backendo.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -57,6 +57,7 @@ class AdminControllerTest {
     void createRoom_success() throws Exception {
         RoomRequest request = RoomRequest.builder()
                 .nomeStanza("Camera Vista Mare")
+                .postiMinimi(1)
                 .postiLetto(3)
                 .prezzoPerNotte(120.0)
                 .descrizione("Camera con terrazzo")

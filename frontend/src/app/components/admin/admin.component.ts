@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../services/admin.service';
@@ -19,6 +19,7 @@ export class AdminComponent implements OnInit {
   private adminService = inject(AdminService);
   private roomService = inject(RoomService);
   private recommendationService = inject(RecommendationService);
+  private cdr = inject(ChangeDetectorRef);
 
   activeTab: 'rooms' | 'rates' | 'bookings' | 'recommendations' = 'rooms';
 
@@ -64,6 +65,13 @@ export class AdminComponent implements OnInit {
   };
   recCategories = ['Ristorazione', 'Spiagge', 'Noleggio & Tour', 'Esperienze', 'Altro'];
 
+  // Upload immagine e vista prenotazioni per singola stanza
+  uploadingImage = false;
+  showRoomBookingsModal = false;
+  selectedRoomForBookings: Room | null = null;
+  roomBookingsList: Booking[] = [];
+  loadingRoomBookings = false;
+
   ngOnInit(): void {
     this.loadRooms();
     this.loadBookings();
@@ -81,6 +89,7 @@ export class AdminComponent implements OnInit {
         if (data.length > 0 && !this.selectedRoomForRates) {
           this.selectedRoomForRates = data[0].id;
         }
+        this.cdr.markForCheck();
       },
       error: (err) => this.showError('Errore caricamento stanze: ' + err.message)
     });
@@ -88,14 +97,20 @@ export class AdminComponent implements OnInit {
 
   loadBookings(): void {
     this.adminService.getAllBookings(this.selectedStatusFilter).subscribe({
-      next: (data) => (this.bookings = data),
+      next: (data) => {
+        this.bookings = data;
+        this.cdr.markForCheck();
+      },
       error: (err) => this.showError('Errore caricamento prenotazioni: ' + err.message)
     });
   }
 
   loadRecommendations(): void {
     this.recommendationService.getAll().subscribe({
-      next: (data) => (this.recommendations = data),
+      next: (data) => {
+        this.recommendations = data;
+        this.cdr.markForCheck();
+      },
       error: (err) => this.showError('Errore caricamento consigli: ' + err.message)
     });
   }
@@ -170,6 +185,56 @@ export class AdminComponent implements OnInit {
         this.loadRooms();
       },
       error: (err) => this.showError(err.error?.message || 'Impossibile eliminare stanza')
+    });
+  }
+
+  resolveImageUrl(url?: string): string {
+    if (!url) return '';
+    return url.startsWith('/uploads/') ? `http://localhost:8080${url}` : url;
+  }
+
+  onImageFileSelected(event: Event, target: 'room' | 'rec'): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.uploadingImage = true;
+    this.cdr.markForCheck();
+
+    this.adminService.uploadImage(file).subscribe({
+      next: (res) => {
+        if (target === 'room') {
+          this.roomForm.imageUrl = res.imageUrl;
+        } else {
+          this.recForm.imageUrl = res.imageUrl;
+        }
+        this.uploadingImage = false;
+        this.showSuccess('Immagine caricata con successo!');
+      },
+      error: (err) => {
+        this.uploadingImage = false;
+        this.showError(err.error?.message || 'Errore durante il caricamento dell\'immagine');
+      }
+    });
+  }
+
+  openRoomBookingsModal(room: Room): void {
+    this.selectedRoomForBookings = room;
+    this.roomBookingsList = [];
+    this.loadingRoomBookings = true;
+    this.showRoomBookingsModal = true;
+    this.cdr.markForCheck();
+
+    this.adminService.getBookingsByRoom(room.id).subscribe({
+      next: (data) => {
+        this.roomBookingsList = data;
+        this.loadingRoomBookings = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.loadingRoomBookings = false;
+        this.showError('Errore nel caricamento prenotazioni della stanza: ' + err.message);
+      }
     });
   }
 
@@ -266,12 +331,20 @@ export class AdminComponent implements OnInit {
   private showSuccess(msg: string): void {
     this.successMessage = msg;
     this.errorMessage = '';
-    setTimeout(() => (this.successMessage = ''), 5000);
+    this.cdr.markForCheck();
+    setTimeout(() => {
+      this.successMessage = '';
+      this.cdr.markForCheck();
+    }, 5000);
   }
 
   private showError(msg: string): void {
     this.errorMessage = msg;
     this.successMessage = '';
-    setTimeout(() => (this.errorMessage = ''), 6000);
+    this.cdr.markForCheck();
+    setTimeout(() => {
+      this.errorMessage = '';
+      this.cdr.markForCheck();
+    }, 6000);
   }
 }

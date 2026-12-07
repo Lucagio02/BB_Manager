@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RecommendationService } from '../../services/recommendation.service';
 import { Recommendation } from '../../models/recommendation.model';
@@ -12,6 +12,7 @@ import { Recommendation } from '../../models/recommendation.model';
 })
 export class RecommendationsComponent implements OnInit {
   private recommendationService = inject(RecommendationService);
+  private cdr = inject(ChangeDetectorRef);
 
   recommendations: Recommendation[] = [];
   categories: string[] = ['TUTTI', 'Ristorazione', 'Spiagge', 'Noleggio & Tour', 'Esperienze'];
@@ -30,10 +31,12 @@ export class RecommendationsComponent implements OnInit {
       next: (data) => {
         this.recommendations = data;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = 'Errore durante il caricamento dei consigli: ' + err.message;
         this.loading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -41,5 +44,10 @@ export class RecommendationsComponent implements OnInit {
   filterByCategory(cat: string): void {
     this.selectedCategory = cat;
     this.loadRecommendations();
+  }
+
+  resolveImageUrl(url?: string): string {
+    if (!url) return '';
+    return url.startsWith('/uploads/') ? `http://localhost:8080${url}` : url;
   }
 }

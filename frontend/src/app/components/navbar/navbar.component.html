@@ -31,8 +31,8 @@
         </div>
       } @else {
         <div class="auth-buttons">
-          <a routerLink="/login" class="btn btn-outline btn-sm">Accedi</a>
-          <a routerLink="/register" class="btn btn-accent btn-sm">Registrati</a>
+          <button (click)="authService.login()" class="btn btn-outline btn-sm">Accedi</button>
+          <button (click)="authService.register()" class="btn btn-accent btn-sm">Registrati</button>
         </div>
       }
     </div>

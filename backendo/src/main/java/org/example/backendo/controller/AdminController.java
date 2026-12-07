@@ -1,4 +1,4 @@
-﻿package org.example.backendo.controller;
+package org.example.backendo.controller;
 
 import jakarta.validation.Valid;
 import org.example.backendo.dto.auth.*;
@@ -13,8 +13,16 @@ import org.example.backendo.service.RoomService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @RestController
@@ -68,6 +76,35 @@ public class AdminController {
     public ResponseEntity<Void> deleteRoom(@PathVariable Long id) {
         roomService.deleteRoom(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // --- UPLOAD IMMAGINI ---
+
+    @PostMapping("/upload")
+    public ResponseEntity<Map<String, String>> uploadImage(@RequestParam("file") MultipartFile file) throws IOException {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Seleziona un file immagine valido da caricare.");
+        }
+
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new IllegalArgumentException("Formato file non supportato: sono consentite solo immagini.");
+        }
+
+        String originalName = file.getOriginalFilename();
+        String extension = "";
+        if (originalName != null && originalName.contains(".")) {
+            extension = originalName.substring(originalName.lastIndexOf(".")).toLowerCase();
+        }
+
+        String filename = UUID.randomUUID() + extension;
+        Path uploadDir = Paths.get("uploads").toAbsolutePath().normalize();
+        Files.createDirectories(uploadDir);
+
+        Path targetPath = uploadDir.resolve(filename).normalize();
+        Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+
+        return ResponseEntity.ok(Map.of("imageUrl", "/uploads/" + filename));
     }
 
     // --- GESTIONE TARIFFE CALENDARIO ---
@@ -124,6 +161,15 @@ public class AdminController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/rooms/{roomId}/bookings")
+    public ResponseEntity<List<BookingResponse>> getBookingsByRoom(@PathVariable Long roomId) {
+        List<Booking> bookings = bookingRepository.findByRoomId(roomId);
+        List<BookingResponse> response = bookings.stream()
+                .map(this::mapToBookingResponse)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(response);
+    }
+
     private RoomResponse mapToRoomResponse(Room room) {
         return RoomResponse.builder()
                 .id(room.getId())
@@ -138,6 +184,11 @@ public class AdminController {
     }
 
     private BookingResponse mapToBookingResponse(Booking booking) {
+        List<BookingGuestDto> guests = booking.getOspitiAggiuntivi() == null ? List.of()
+                : booking.getOspitiAggiuntivi().stream()
+                .map(g -> BookingGuestDto.builder().nome(g.getNome()).cognome(g.getCognome()).build())
+                .collect(Collectors.toList());
+
         return BookingResponse.builder()
                 .id(booking.getId())
                 .roomId(booking.getRoom().getId())
@@ -151,6 +202,11 @@ public class AdminController {
                 .prezzoTotale(booking.getPrezzoTotale())
                 .stato(booking.getStato())
                 .createdAt(booking.getCreatedAt())
+                .metodoPagamento(booking.getMetodoPagamento())
+                .pagato(booking.getPagato())
+                .scadenzaGaranzia(booking.getScadenzaGaranzia())
+                .promemoriaInviato(booking.getPromemoriaInviato())
+                .ospitiAggiuntivi(guests)
                 .build();
     }
 }

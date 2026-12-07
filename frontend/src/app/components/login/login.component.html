@@ -1,62 +1,25 @@
-<div class="auth-wrapper">
-  <div class="card auth-card">
+<div class="auth-container">
+  <div class="auth-card">
     <div class="auth-header">
-      <h2>Benvenuto in BB-Manager</h2>
-      <p class="subtitle">Accedi al tuo account per gestire o prenotare il tuo soggiorno</p>
+      <h1>Accesso BB-Manager</h1>
+      <p>Autenticazione sicura tramite <strong>Keycloak (OAuth2 / OpenID Connect)</strong></p>
     </div>
 
-    @if (errorMessage) {
-      <div class="alert alert-danger">
-        ⚠️ {{ errorMessage }}
-      </div>
-    }
-
-    <form (ngSubmit)="onSubmit()">
-      <div class="form-group">
-        <label for="email">Indirizzo Email</label>
-        <input
-          type="email"
-          id="email"
-          name="email"
-          [(ngModel)]="email"
-          required
-          placeholder="es. mario.rossi@email.com"
-          class="form-control"
-        />
-      </div>
-
-      <div class="form-group">
-        <label for="password">Password</label>
-        <input
-          type="password"
-          id="password"
-          name="password"
-          [(ngModel)]="password"
-          required
-          placeholder="Inserisci la password"
-          class="form-control"
-        />
-      </div>
-
-      <button type="submit" [disabled]="loading" class="btn btn-primary btn-block">
-        {{ loading ? 'Autenticazione in corso...' : 'Accedi' }}
+    <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem;">
+      <button type="button" (click)="onLogin()" class="btn btn-primary btn-full">
+        🔐 Accedi con Keycloak
       </button>
-    </form>
-
-    <div class="demo-box">
-      <p class="demo-title">💡 Account dimostrativi pronti per il test:</p>
-      <div class="demo-buttons">
-        <button type="button" (click)="setDemoUser('guest')" class="btn btn-secondary btn-xs">
-          Ospite (Mario Rossi)
-        </button>
-        <button type="button" (click)="setDemoUser('admin')" class="btn btn-secondary btn-xs">
-          Amministratore (Admin)
-        </button>
-      </div>
+      <button type="button" (click)="onRegister()" class="btn btn-outline btn-full">
+        ✨ Crea un nuovo account Ospite
+      </button>
     </div>
 
-    <div class="auth-footer">
-      <p>Non hai ancora un account? <a routerLink="/register">Registrati qui</a></p>
+    <div class="demo-box" style="margin-top: 1.5rem;">
+      <p class="demo-title">💡 Account dimostrativi già configurati nel Realm Keycloak:</p>
+      <ul style="text-align: left; font-size: 0.85rem; margin: 0.5rem 0 0 1rem; color: #475569;">
+        <li><strong>Ospite:</strong> <code>mario.rossi&#64;email.com</code> / <code>password123</code></li>
+        <li><strong>Admin:</strong> <code>admin&#64;bbmanager.it</code> / <code>admin123</code></li>
+      </ul>
     </div>
   </div>
 </div>

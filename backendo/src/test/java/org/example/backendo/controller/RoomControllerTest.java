@@ -1,4 +1,4 @@
-﻿package org.example.backendo.controller;
+package org.example.backendo.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;

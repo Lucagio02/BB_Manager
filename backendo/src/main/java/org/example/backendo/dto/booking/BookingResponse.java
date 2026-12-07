@@ -1,9 +1,10 @@
-﻿package org.example.backendo.dto.booking;
+package org.example.backendo.dto.booking;
 
 import lombok.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -23,4 +24,9 @@ public class BookingResponse {
     private Double prezzoTotale;
     private String stato;
     private LocalDateTime createdAt;
+    private String metodoPagamento;
+    private Boolean pagato;
+    private LocalDate scadenzaGaranzia;
+    private Boolean promemoriaInviato;
+    private List<BookingGuestDto> ospitiAggiuntivi;
 }

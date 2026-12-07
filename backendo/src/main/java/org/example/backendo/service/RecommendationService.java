@@ -1,4 +1,4 @@
-﻿package org.example.backendo.service;
+package org.example.backendo.service;
 
 import org.example.backendo.dto.recommendation.RecommendationRequest;
 import org.example.backendo.model.Recommendation;

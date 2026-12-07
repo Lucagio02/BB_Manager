@@ -75,7 +75,7 @@
                 <td>#{{ room.id }}</td>
                 <td>
                   @if (room.imageUrl) {
-                    <img [src]="room.imageUrl" [alt]="room.nomeStanza" class="table-thumb" />
+                    <img [src]="resolveImageUrl(room.imageUrl)" [alt]="room.nomeStanza" class="table-thumb" />
                   } @else {
                     <div class="table-thumb-placeholder">🛏️</div>
                   }
@@ -90,6 +90,7 @@
                 </td>
                 <td>
                   <div class="action-buttons">
+                    <button (click)="openRoomBookingsModal(room)" class="btn btn-outline btn-xs">📅 Prenotazioni</button>
                     <button (click)="openEditRoomModal(room)" class="btn btn-secondary btn-xs">Modifica</button>
                     <button (click)="deleteRoom(room.id)" class="btn btn-danger btn-xs">Elimina</button>
                   </div>
@@ -166,6 +167,7 @@
           >
             <option value="TUTTI">Tutti gli Stati</option>
             <option value="IN_ATTESA">IN_ATTESA (Blocco 10m)</option>
+            <option value="IN_ATTESA_GARANZIA">IN_ATTESA_GARANZIA</option>
             <option value="CONFERMATA">CONFERMATA</option>
             <option value="SCADUTA">SCADUTA</option>
             <option value="CANCELLATA">CANCELLATA</option>
@@ -194,14 +196,29 @@
                 <td>
                   <strong>{{ b.userName }}</strong><br>
                   <small class="text-muted">{{ b.userEmail }}</small>
+                  @if (b.ospitiAggiuntivi && b.ospitiAggiuntivi.length > 0) {
+                    <br>
+                    <small class="text-muted">
+                      + Ospiti:
+                      @for (g of b.ospitiAggiuntivi; track $index; let last = $last) {
+                        {{ g.nome }} {{ g.cognome }}@if (!last) {, }
+                      }
+                    </small>
+                  }
                 </td>
                 <td>{{ b.roomName }}</td>
                 <td>{{ b.checkIn }} ➔ {{ b.checkOut }}</td>
                 <td>👥 {{ b.numeroOspiti }}</td>
-                <td><strong>€{{ b.prezzoTotale }}</strong></td>
+                <td>
+                  <strong>€{{ b.prezzoTotale }}</strong>
+                  @if (b.scadenzaGaranzia && b.stato === 'IN_ATTESA_GARANZIA') {
+                    <br><small class="text-muted">Saldo entro: {{ b.scadenzaGaranzia }}</small>
+                  }
+                </td>
                 <td>
                   <span class="badge"
                     [class.badge-in-attesa]="b.stato === 'IN_ATTESA'"
+                    [class.badge-garanzia]="b.stato === 'IN_ATTESA_GARANZIA'"
                     [class.badge-confermata]="b.stato === 'CONFERMATA'"
                     [class.badge-scaduta]="b.stato === 'SCADUTA'"
                     [class.badge-cancellata]="b.stato === 'CANCELLATA'"
@@ -250,7 +267,7 @@
                 <td>#{{ rec.id }}</td>
                 <td>
                   @if (rec.imageUrl) {
-                    <img [src]="rec.imageUrl" [alt]="rec.titolo" class="table-thumb" />
+                    <img [src]="resolveImageUrl(rec.imageUrl)" [alt]="rec.titolo" class="table-thumb" />
                   } @else {
                     <div class="table-thumb-placeholder">⭐</div>
                   }
@@ -349,17 +366,28 @@
         </div>
 
         <div class="form-group">
-          <label for="room-image">URL Immagine Stanza</label>
+          <label for="room-image-file">Carica Foto Stanza dal PC</label>
+          <input
+            type="file"
+            id="room-image-file"
+            accept="image/*"
+            (change)="onImageFileSelected($event, 'room')"
+            class="form-control"
+          />
+          @if (uploadingImage) {
+            <small class="text-muted">Caricamento immagine sul server in corso...</small>
+          }
+          <label for="room-image" style="margin-top: 8px;">Oppure URL Immagine</label>
           <input
             type="url"
             id="room-image"
             [(ngModel)]="roomForm.imageUrl"
-            placeholder="https://images.unsplash.com/photo-..."
+            placeholder="/uploads/... oppure https://..."
             class="form-control"
           />
           @if (roomForm.imageUrl) {
             <div class="image-preview-box">
-              <img [src]="roomForm.imageUrl" alt="Anteprima stanza" class="image-preview" />
+              <img [src]="resolveImageUrl(roomForm.imageUrl)" alt="Anteprima stanza" class="image-preview" />
             </div>
           }
         </div>
@@ -446,17 +474,25 @@
         </div>
 
         <div class="form-group">
-          <label for="rec-image">URL Immagine di Copertina</label>
+          <label for="rec-image-file">Carica Foto Partner dal PC</label>
+          <input
+            type="file"
+            id="rec-image-file"
+            accept="image/*"
+            (change)="onImageFileSelected($event, 'rec')"
+            class="form-control"
+          />
+          <label for="rec-image" style="margin-top: 8px;">Oppure URL Immagine di Copertina</label>
           <input
             type="url"
             id="rec-image"
             [(ngModel)]="recForm.imageUrl"
-            placeholder="https://images.unsplash.com/photo-..."
+            placeholder="/uploads/... oppure https://..."
             class="form-control"
           />
           @if (recForm.imageUrl) {
             <div class="image-preview-box">
-              <img [src]="recForm.imageUrl" alt="Anteprima copertina" class="image-preview" />
+              <img [src]="resolveImageUrl(recForm.imageUrl)" alt="Anteprima copertina" class="image-preview" />
             </div>
           }
         </div>
@@ -476,6 +512,80 @@
       <div class="modal-footer">
         <button (click)="showRecModal = false" class="btn btn-secondary">Annulla</button>
         <button (click)="saveRecommendation()" class="btn btn-primary">Salva Convenzione</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modale Dettaglio Prenotazioni per Singola Stanza -->
+@if (showRoomBookingsModal && selectedRoomForBookings) {
+  <div class="modal-backdrop" (click)="showRoomBookingsModal = false">
+    <div class="modal-card card" style="max-width: 780px;" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>📅 Prenotazioni: {{ selectedRoomForBookings.nomeStanza }}</h2>
+        <button (click)="showRoomBookingsModal = false" class="close-btn">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        @if (loadingRoomBookings) {
+          <p class="text-muted">Caricamento prenotazioni della stanza...</p>
+        } @else if (roomBookingsList.length === 0) {
+          <p class="text-muted">Nessuna prenotazione registrata per questa camera.</p>
+        } @else {
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Intestatario & Ospiti</th>
+                  <th>Soggiorno</th>
+                  <th>Prenotata il</th>
+                  <th>Totale</th>
+                  <th>Stato</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (b of roomBookingsList; track b.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ b.userName }}</strong><br>
+                      <small class="text-muted">{{ b.userEmail }}</small>
+                      @if (b.ospitiAggiuntivi && b.ospitiAggiuntivi.length > 0) {
+                        <br>
+                        <small class="text-muted">
+                          👥 Accompagnatori:
+                          @for (g of b.ospitiAggiuntivi; track $index; let last = $last) {
+                            {{ g.nome }} {{ g.cognome }}@if (!last) {, }
+                          }
+                        </small>
+                      }
+                    </td>
+                    <td>{{ b.checkIn }} ➔ {{ b.checkOut }}<br><small class="text-muted">{{ b.numeroOspiti }} ospiti</small></td>
+                    <td><small>{{ b.createdAt | date:'dd/MM/yyyy HH:mm' }}</small></td>
+                    <td>
+                      <strong>€{{ b.prezzoTotale }}</strong>
+                      @if (b.scadenzaGaranzia && b.stato === 'IN_ATTESA_GARANZIA') {
+                        <br><small class="text-muted">Entro {{ b.scadenzaGaranzia }}</small>
+                      }
+                    </td>
+                    <td>
+                      <span class="badge"
+                        [class.badge-in-attesa]="b.stato === 'IN_ATTESA'"
+                        [class.badge-garanzia]="b.stato === 'IN_ATTESA_GARANZIA'"
+                        [class.badge-confermata]="b.stato === 'CONFERMATA'"
+                        [class.badge-scaduta]="b.stato === 'SCADUTA'"
+                        [class.badge-cancellata]="b.stato === 'CANCELLATA'"
+                      >{{ b.stato }}</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button (click)="showRoomBookingsModal = false" class="btn btn-primary">Chiudi</button>
       </div>
     </div>
   </div>

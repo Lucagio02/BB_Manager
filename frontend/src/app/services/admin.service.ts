@@ -3,7 +3,6 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { DailyRate, DailyRateRangeRequest, Room, RoomRequest } from '../models/room.model';
 import { Booking } from '../models/booking.model';
-import { PricingConfig } from '../models/pricing-config.model';
 
 @Injectable({
   providedIn: 'root'
@@ -25,6 +24,12 @@ export class AdminService {
     return this.http.delete<void>(`${this.apiUrl}/rooms/${id}`);
   }
 
+  uploadImage(file: File): Observable<{ imageUrl: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<{ imageUrl: string }>(`${this.apiUrl}/upload`, formData);
+  }
+
   setDailyRatesRange(roomId: number, request: DailyRateRangeRequest): Observable<DailyRate[]> {
     return this.http.post<DailyRate[]>(`${this.apiUrl}/rooms/${roomId}/daily-rates-range`, request);
   }
@@ -37,11 +42,7 @@ export class AdminService {
     return this.http.get<Booking[]>(`${this.apiUrl}/bookings`, { params });
   }
 
-  getPricingConfig(): Observable<PricingConfig> {
-    return this.http.get<PricingConfig>(`${this.apiUrl}/pricing-config`);
-  }
-
-  updatePricingConfig(config: PricingConfig): Observable<PricingConfig> {
-    return this.http.put<PricingConfig>(`${this.apiUrl}/pricing-config`, config);
+  getBookingsByRoom(roomId: number): Observable<Booking[]> {
+    return this.http.get<Booking[]>(`${this.apiUrl}/rooms/${roomId}/bookings`);
   }
 }

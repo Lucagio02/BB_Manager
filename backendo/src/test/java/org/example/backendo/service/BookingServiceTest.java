@@ -40,6 +40,9 @@ class BookingServiceTest {
     @Mock
     private RoomDailyRateRepository roomDailyRateRepository;
 
+    @Mock
+    private EmailNotificationService emailNotificationService;
+
     @InjectMocks
     private BookingService bookingService;
 
@@ -131,7 +134,7 @@ class BookingServiceTest {
         sampleRoom.setPrezzoPerNotte(50.0);
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
-        when(roomRepository.findById(10L)).thenReturn(Optional.of(sampleRoom));
+        when(roomRepository.findByIdWithLock(10L)).thenReturn(Optional.of(sampleRoom));
         when(bookingRepository.findOverlappingBookings(10L, checkIn, checkOut)).thenReturn(Collections.emptyList());
         when(roomDailyRateRepository.findByRoomIdAndDataBetween(10L, checkIn, checkOut.minusDays(1)))
                 .thenReturn(Collections.emptyList());

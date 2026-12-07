@@ -1,4 +1,4 @@
-﻿package org.example.backendo.dto.recommendation;
+package org.example.backendo.dto.recommendation;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;

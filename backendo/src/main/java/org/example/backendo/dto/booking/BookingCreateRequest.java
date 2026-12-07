@@ -1,10 +1,12 @@
-﻿package org.example.backendo.dto.booking;
+package org.example.backendo.dto.booking;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -24,4 +26,6 @@ public class BookingCreateRequest {
     @NotNull(message = "Il numero di ospiti è obbligatorio")
     @Min(value = 1, message = "Il numero di ospiti deve essere almeno 1")
     private Integer numeroOspiti;
+
+    private List<@Valid BookingGuestDto> ospitiAggiuntivi;
 }

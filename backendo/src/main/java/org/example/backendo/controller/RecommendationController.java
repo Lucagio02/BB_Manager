@@ -1,4 +1,4 @@
-﻿package org.example.backendo.controller;
+package org.example.backendo.controller;
 
 import jakarta.validation.Valid;
 import org.example.backendo.dto.recommendation.RecommendationRequest;

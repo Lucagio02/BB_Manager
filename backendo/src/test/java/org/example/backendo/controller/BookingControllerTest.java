@@ -1,4 +1,4 @@
-﻿package org.example.backendo.controller;
+package org.example.backendo.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -6,8 +6,8 @@ import org.example.backendo.dto.booking.BookingCreateRequest;
 import org.example.backendo.model.Booking;
 import org.example.backendo.model.Room;
 import org.example.backendo.model.User;
-import org.example.backendo.security.CustomUserDetails;
 import org.example.backendo.service.BookingService;
+import org.example.backendo.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,8 +15,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -25,7 +27,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -37,6 +41,9 @@ class BookingControllerTest {
 
     @Mock
     private BookingService bookingService;
+
+    @Mock
+    private UserService userService;
 
     @InjectMocks
     private BookingController bookingController;
@@ -70,8 +77,14 @@ class BookingControllerTest {
                 .Disponibile(true)
                 .build();
 
-        CustomUserDetails userDetails = new CustomUserDetails(sampleUser);
-        guestAuth = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+        Jwt sampleJwt = Jwt.withTokenValue("mock-token")
+                .header("alg", "none")
+                .claim("email", "mario@example.com")
+                .claim("given_name", "Mario")
+                .claim("family_name", "Rossi")
+                .build();
+        guestAuth = new JwtAuthenticationToken(sampleJwt, List.of(new SimpleGrantedAuthority("ROLE_GUEST")));
+        lenient().when(userService.findOrCreateFromJwt(any(Jwt.class))).thenReturn(sampleUser);
     }
 
     @Test
@@ -98,7 +111,7 @@ class BookingControllerTest {
                 .createdAt(LocalDateTime.now())
                 .build();
 
-        when(bookingService.createBooking(1L, 10L, checkIn, checkOut, 2))
+        when(bookingService.createBooking(1L, 10L, checkIn, checkOut, 2, null))
                 .thenReturn(pendingBooking);
 
         mockMvc.perform(post("/api/bookings")

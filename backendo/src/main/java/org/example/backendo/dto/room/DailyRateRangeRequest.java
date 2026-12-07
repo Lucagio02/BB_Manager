@@ -1,4 +1,4 @@
-﻿package org.example.backendo.dto.room;
+package org.example.backendo.dto.room;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;

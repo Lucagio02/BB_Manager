@@ -1,78 +1,134 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, tap, timeout } from 'rxjs';
-import { Router } from '@angular/router';
-import { AuthResponse, CurrentUser, LoginRequest, RegisterRequest } from '../models/auth.model';
+import Keycloak from 'keycloak-js';
+import { CurrentUser } from '../models/auth.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly apiUrl = 'http://localhost:8080/api/auth';
-  private readonly TOKEN_KEY = 'bb_manager_token';
-  private readonly USER_KEY = 'bb_manager_user';
+  private keycloak = new Keycloak({
+    url: 'http://localhost:8180',
+    realm: 'bb-manager',
+    clientId: 'bb-manager-frontend'
+  });
+  private initialized = false;
 
   // Stato reattivo tramite Signal Angular
-  readonly currentUser = signal<CurrentUser | null>(this.getInitialUser());
-
+  readonly currentUser = signal<CurrentUser | null>(null);
   readonly isAuthenticated = computed(() => !!this.currentUser());
   readonly isAdmin = computed(() => this.currentUser()?.role === 'ROLE_ADMIN');
   readonly isGuest = computed(() => this.currentUser()?.role === 'ROLE_GUEST');
 
-  constructor(
-    private http: HttpClient,
-    private router: Router
-  ) {}
+  /**
+   * Inizializza Keycloak OIDC all'avvio dell'app Angular (PKCE S256 + check-sso).
+   */
+  async init(): Promise<void> {
+    try {
+      // Verifica rapida che Keycloak sia raggiungibile prima di fare redirect check-sso
+      const ping = await fetch('http://localhost:8180/realms/bb-manager/.well-known/openid-configuration', {
+        signal: AbortSignal.timeout(1500)
+      });
+      if (!ping.ok) {
+        this.currentUser.set(null);
+        return;
+      }
 
-  login(credentials: LoginRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, credentials).pipe(
-      timeout(8000),
-      tap((response) => this.handleAuthSuccess(response))
-    );
+      const authenticated = await this.keycloak.init({
+        onLoad: 'check-sso',
+        checkLoginIframe: false,
+        pkceMethod: 'S256'
+      });
+      this.initialized = true;
+
+      if (authenticated) {
+        this.syncUserFromToken();
+      } else {
+        this.currentUser.set(null);
+      }
+
+      this.keycloak.onTokenExpired = () => {
+        this.keycloak.updateToken(30).then((refreshed) => {
+          if (refreshed) {
+            this.syncUserFromToken();
+          }
+        }).catch(() => {
+          this.currentUser.set(null);
+        });
+      };
+    } catch (err) {
+      console.error('Errore inizializzazione Keycloak:', err);
+      this.currentUser.set(null);
+    }
   }
 
-  register(data: RegisterRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/register`, data).pipe(
-      timeout(8000),
-      tap((response) => this.handleAuthSuccess(response))
-    );
+  async login(): Promise<void> {
+    if (!this.initialized) {
+      await this.init();
+    }
+    if (!this.initialized) {
+      alert('Keycloak (http://localhost:8180) non è avviato. Apri Docker Desktop ed esegui "docker compose up -d" per effettuare l\'accesso.');
+      return;
+    }
+    this.keycloak.login({
+      redirectUri: window.location.origin + '/rooms'
+    });
+  }
+
+  async register(): Promise<void> {
+    if (!this.initialized) {
+      await this.init();
+    }
+    if (!this.initialized) {
+      alert('Keycloak (http://localhost:8180) non è avviato. Apri Docker Desktop ed esegui "docker compose up -d" per registrarti.');
+      return;
+    }
+    this.keycloak.register({
+      redirectUri: window.location.origin + '/rooms'
+    });
   }
 
   logout(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.USER_KEY);
     this.currentUser.set(null);
-    this.router.navigate(['/login']);
+    this.keycloak.logout({
+      redirectUri: window.location.origin + '/rooms'
+    });
+  }
+
+  async ensureValidToken(): Promise<string | null> {
+    if (!this.keycloak.authenticated) {
+      return null;
+    }
+    try {
+      await this.keycloak.updateToken(30);
+      return this.keycloak.token ?? null;
+    } catch {
+      this.currentUser.set(null);
+      return null;
+    }
   }
 
   getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
+    return this.keycloak.token ?? null;
   }
 
-  private handleAuthSuccess(response: AuthResponse): void {
-    localStorage.setItem(this.TOKEN_KEY, response.token);
+  private syncUserFromToken(): void {
+    const tokenParsed = this.keycloak.tokenParsed as Record<string, any> | undefined;
+    if (!tokenParsed) {
+      this.currentUser.set(null);
+      return;
+    }
+
+    const roles: string[] = tokenParsed['realm_access']?.['roles'] ?? [];
+    const isAdmin = roles.some((r) => r.toUpperCase() === 'ADMIN' || r.toUpperCase() === 'ROLE_ADMIN');
 
     const user: CurrentUser = {
-      userId: response.userId,
-      email: response.email,
-      nome: response.nome,
-      cognome: response.cognome,
-      role: response.role
+      userId: 0, // Sincronizzato su PostgreSQL lato backend via JWT
+      email: tokenParsed['email'] || tokenParsed['preferred_username'] || '',
+      nome: tokenParsed['given_name'] || 'Utente',
+      cognome: tokenParsed['family_name'] || '',
+      role: isAdmin ? 'ROLE_ADMIN' : 'ROLE_GUEST'
     };
 
-    localStorage.setItem(this.USER_KEY, JSON.stringify(user));
     this.currentUser.set(user);
-  }
-
-  private getInitialUser(): CurrentUser | null {
-    const savedUser = localStorage.getItem(this.USER_KEY);
-    if (savedUser) {
-      try {
-        return JSON.parse(savedUser);
-      } catch {
-        return null;
-      }
-    }
-    return null;
   }
 }

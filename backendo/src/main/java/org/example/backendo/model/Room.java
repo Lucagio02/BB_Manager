@@ -36,6 +36,10 @@ public class Room {
     @Column(nullable = false)
     private Boolean Disponibile;
 
+    @Version
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private Long version;
+
     @PrePersist
     protected void onPrePersist() {
         if (this.postiMinimi == null || this.postiMinimi < 1) {

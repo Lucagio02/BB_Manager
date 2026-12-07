@@ -1,13 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Booking, BookingCreateRequest } from '../models/booking.model';
+import { Booking, BookingCreateRequest, PaymentCheckoutResponse } from '../models/booking.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class BookingService {
   private readonly apiUrl = 'http://localhost:8080/api/bookings';
+  private readonly paymentsUrl = 'http://localhost:8080/api/payments';
 
   constructor(private http: HttpClient) {}
 
@@ -29,5 +30,16 @@ export class BookingService {
 
   getBookingById(id: number): Observable<Booking> {
     return this.http.get<Booking>(`${this.apiUrl}/${id}`);
+  }
+
+  startCheckout(bookingId: number, metodoPagamento: 'PAGA_ORA' | 'GARANZIA_7GG'): Observable<PaymentCheckoutResponse> {
+    return this.http.post<PaymentCheckoutResponse>(`${this.paymentsUrl}/checkout`, {
+      bookingId,
+      metodoPagamento
+    });
+  }
+
+  completePayment(bookingId: number): Observable<PaymentCheckoutResponse> {
+    return this.http.post<PaymentCheckoutResponse>(`${this.paymentsUrl}/${bookingId}/complete`, {});
   }
 }

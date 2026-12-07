@@ -1,19 +1,15 @@
 <div class="my-bookings-container">
   <div class="header-section">
     <h1>Le Mie Prenotazioni</h1>
-    <p class="subtitle">Visualizza lo stato dei tuoi soggiorni, conferma i blocchi temporanei o gestisci le prenotazioni.</p>
+    <p class="subtitle">Gestisci i tuoi soggiorni, scegli tra pagamento immediato o garanzia con saldo entro 7 giorni prima del check-in.</p>
   </div>
 
   @if (actionSuccessMessage) {
-    <div class="alert alert-success">
-      ✅ {{ actionSuccessMessage }}
-    </div>
+    <div class="alert alert-success">✅ {{ actionSuccessMessage }}</div>
   }
 
   @if (actionErrorMessage) {
-    <div class="alert alert-danger">
-      ⚠️ {{ actionErrorMessage }}
-    </div>
+    <div class="alert alert-danger">⚠️ {{ actionErrorMessage }}</div>
   }
 
   @if (loading) {
@@ -35,12 +31,13 @@
               <span class="booking-icon">🏨</span>
               <div>
                 <h3>{{ booking.roomName }}</h3>
-                <span class="booking-id">ID Prenotazione: #{{ booking.id }}</span>
+                <span class="booking-id">ID Prenotazione: #{{ booking.id }} · Creata il {{ booking.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
               </div>
             </div>
 
             <span class="badge"
               [class.badge-in-attesa]="booking.stato === 'IN_ATTESA'"
+              [class.badge-garanzia]="booking.stato === 'IN_ATTESA_GARANZIA'"
               [class.badge-confermata]="booking.stato === 'CONFERMATA'"
               [class.badge-scaduta]="booking.stato === 'SCADUTA'"
               [class.badge-cancellata]="booking.stato === 'CANCELLATA'"
@@ -71,24 +68,66 @@
             </div>
           </div>
 
-          <!-- Banner specifico se in attesa di conferma con timer 10 minuti -->
+          @if (booking.ospitiAggiuntivi && booking.ospitiAggiuntivi.length > 0) {
+            <div style="margin: 10px 0; font-size: 0.9rem; color: #475569;">
+              <strong>Accompagnatori registrati:</strong>
+              @for (g of booking.ospitiAggiuntivi; track $index; let last = $last) {
+                <span>{{ g.nome }} {{ g.cognome }}@if (!last) {, }</span>
+              }
+            </div>
+          }
+
+          <!-- Banner blocco 10 minuti -->
           @if (booking.stato === 'IN_ATTESA') {
             <div class="hold-warning-box">
               <span class="clock-icon">⏳</span>
               <div class="hold-text">
                 <strong>Stanza bloccata per te:</strong>
-                Hai circa <strong>{{ getRemainingMinutes(booking.createdAt) }} minuti</strong> per confermare prima che la camera venga rilasciata e resa disponibile ad altri ospiti.
+                Hai circa <strong>{{ getRemainingMinutes(booking.createdAt) }} minuti</strong> per pagare subito oppure inserire una carta a garanzia (saldo entro 7 giorni prima del check-in).
               </div>
+            </div>
+          }
+
+          <!-- Banner garanzia attiva -->
+          @if (booking.stato === 'IN_ATTESA_GARANZIA') {
+            <div class="alert alert-info" style="margin-top: 12px;">
+              🛡️ <strong>Prenotazione riservata con garanzia!</strong> Completa il saldo di <strong>€{{ booking.prezzoTotale }}</strong> entro il <strong>{{ booking.scadenzaGaranzia }}</strong> (riceverai un promemoria email 3 giorni prima della scadenza).
             </div>
           }
 
           <div class="booking-actions">
             @if (booking.stato === 'IN_ATTESA') {
-              <button (click)="onConfirm(booking.id)" class="btn btn-success">
-                ✓ Conferma Definitiva
+              <button
+                (click)="onCheckout(booking.id, 'PAGA_ORA')"
+                [disabled]="processingId === booking.id"
+                class="btn btn-primary"
+              >
+                💳 Paga Ora e Conferma
               </button>
+
+              @if (canUseGuarantee(booking.checkIn)) {
+                <button
+                  (click)="onCheckout(booking.id, 'GARANZIA_7GG')"
+                  [disabled]="processingId === booking.id"
+                  class="btn btn-outline"
+                >
+                  🛡️ Garanzia (Paga entro 7gg prima)
+                </button>
+              }
+
               <button (click)="onCancel(booking.id)" class="btn btn-secondary">
                 ✕ Rilascia Stanza
+              </button>
+            } @else if (booking.stato === 'IN_ATTESA_GARANZIA') {
+              <button
+                (click)="onCompleteSaldo(booking.id)"
+                [disabled]="processingId === booking.id"
+                class="btn btn-primary"
+              >
+                💳 Completa Saldo Ora (€{{ booking.prezzoTotale }})
+              </button>
+              <button (click)="onCancel(booking.id)" class="btn btn-danger btn-sm">
+                Annulla Prenotazione
               </button>
             } @else if (booking.stato === 'CONFERMATA') {
               <button (click)="onCancel(booking.id)" class="btn btn-danger btn-sm">

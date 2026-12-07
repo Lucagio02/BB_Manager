@@ -19,12 +19,18 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByStato(String stato);
 
-    // Blocca le date per evitare overbooking considerando sia prenotazioni CONFERMATA che IN_ATTESA
-    @Query("select b from Booking b where b.room.id = :roomId and b.stato in ('CONFERMATA', 'IN_ATTESA') and b.checkIn < :checkOut and b.checkOut > :checkIn")
+    // Blocca le date per evitare overbooking considerando CONFERMATA, IN_ATTESA e IN_ATTESA_GARANZIA
+    @Query("select b from Booking b where b.room.id = :roomId and b.stato in ('CONFERMATA', 'IN_ATTESA', 'IN_ATTESA_GARANZIA') and b.checkIn < :checkOut and b.checkOut > :checkIn")
     List<Booking> findOverlappingBookings(@Param("roomId") Long roomId,
                                          @Param("checkIn") LocalDate checkIn,
                                          @Param("checkOut") LocalDate checkOut);
 
     // Recupera le prenotazioni in un determinato stato create prima del cutoff specificato
     List<Booking> findByStatoAndCreatedAtBefore(String stato, LocalDateTime cutoffTime);
+
+    // Recupera le prenotazioni in attesa garanzia con scadenza già superata
+    List<Booking> findByStatoAndScadenzaGaranziaBefore(String stato, LocalDate date);
+
+    // Recupera le prenotazioni in attesa garanzia a cui inviare il promemoria 3 giorni prima della scadenza
+    List<Booking> findByStatoAndPromemoriaInviatoFalseAndScadenzaGaranziaLessThanEqual(String stato, LocalDate targetDate);
 }

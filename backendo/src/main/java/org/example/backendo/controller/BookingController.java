@@ -1,18 +1,22 @@
-﻿package org.example.backendo.controller;
+package org.example.backendo.controller;
 
 import jakarta.validation.Valid;
 import org.example.backendo.dto.booking.BookingCreateRequest;
+import org.example.backendo.dto.booking.BookingGuestDto;
 import org.example.backendo.dto.booking.BookingResponse;
 import org.example.backendo.model.Booking;
-import org.example.backendo.security.CustomUserDetails;
+import org.example.backendo.model.User;
 import org.example.backendo.service.BookingService;
+import org.example.backendo.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @RestController
@@ -20,23 +24,26 @@ import java.util.stream.Collectors;
 public class BookingController {
 
     private final BookingService bookingService;
+    private final UserService userService;
 
-    public BookingController(BookingService bookingService) {
+    public BookingController(BookingService bookingService, UserService userService) {
         this.bookingService = bookingService;
+        this.userService = userService;
     }
 
     @PostMapping
     public ResponseEntity<BookingResponse> createBooking(
             @Valid @RequestBody BookingCreateRequest request,
             Authentication authentication) {
-        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
+        User currentUser = getCurrentDbUser(authentication);
 
         Booking booking = bookingService.createBooking(
-                userDetails.getId(),
+                currentUser.getId(),
                 request.getRoomId(),
                 request.getCheckIn(),
                 request.getCheckOut(),
-                request.getNumeroOspiti()
+                request.getNumeroOspiti(),
+                request.getOspitiAggiuntivi()
         );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(mapToBookingResponse(booking));
@@ -62,8 +69,8 @@ public class BookingController {
 
     @GetMapping("/my")
     public ResponseEntity<List<BookingResponse>> getMyBookings(Authentication authentication) {
-        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        List<Booking> bookings = bookingService.getBookingsByUser(userDetails.getId());
+        User currentUser = getCurrentDbUser(authentication);
+        List<Booking> bookings = bookingService.getBookingsByUser(currentUser.getId());
         List<BookingResponse> response = bookings.stream()
                 .map(this::mapToBookingResponse)
                 .collect(Collectors.toList());
@@ -80,21 +87,33 @@ public class BookingController {
         return ResponseEntity.ok(mapToBookingResponse(booking));
     }
 
+    private User getCurrentDbUser(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {
+            throw new AccessDeniedException("Utente non autenticato tramite token JWT Keycloak");
+        }
+        return userService.findOrCreateFromJwt(jwt);
+    }
+
     private void checkOwnershipOrAdmin(Long bookingId, Authentication authentication) {
-        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        boolean isAdmin = userDetails.getAuthorities().stream()
+        boolean isAdmin = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
         if (!isAdmin) {
+            User currentUser = getCurrentDbUser(authentication);
             Booking booking = bookingService.getBookingById(bookingId)
                     .orElseThrow(() -> new RuntimeException("Prenotazione non trovata con ID: " + bookingId));
-            if (!java.util.Objects.equals(booking.getUser().getId(), userDetails.getId())) {
+            if (!Objects.equals(booking.getUser().getId(), currentUser.getId())) {
                 throw new AccessDeniedException("Non hai i permessi per accedere a questa prenotazione");
             }
         }
     }
 
     private BookingResponse mapToBookingResponse(Booking booking) {
+        List<BookingGuestDto> guests = booking.getOspitiAggiuntivi() == null ? List.of()
+                : booking.getOspitiAggiuntivi().stream()
+                .map(g -> BookingGuestDto.builder().nome(g.getNome()).cognome(g.getCognome()).build())
+                .collect(Collectors.toList());
+
         return BookingResponse.builder()
                 .id(booking.getId())
                 .roomId(booking.getRoom().getId())
@@ -108,6 +127,11 @@ public class BookingController {
                 .prezzoTotale(booking.getPrezzoTotale())
                 .stato(booking.getStato())
                 .createdAt(booking.getCreatedAt())
+                .metodoPagamento(booking.getMetodoPagamento())
+                .pagato(booking.getPagato())
+                .scadenzaGaranzia(booking.getScadenzaGaranzia())
+                .promemoriaInviato(booking.getPromemoriaInviato())
+                .ospitiAggiuntivi(guests)
                 .build();
     }
 }

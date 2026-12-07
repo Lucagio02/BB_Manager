@@ -1,4 +1,4 @@
-﻿package org.example.backendo.dto.auth;
+package org.example.backendo.dto.auth;
 
 import lombok.*;
 

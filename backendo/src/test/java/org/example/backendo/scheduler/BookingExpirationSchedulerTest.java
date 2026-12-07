@@ -2,12 +2,14 @@ package org.example.backendo.scheduler;
 
 import org.example.backendo.model.Booking;
 import org.example.backendo.repository.BookingRepository;
+import org.example.backendo.service.EmailNotificationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -22,6 +24,9 @@ class BookingExpirationSchedulerTest {
 
     @Mock
     private BookingRepository bookingRepository;
+
+    @Mock
+    private EmailNotificationService emailNotificationService;
 
     @InjectMocks
     private BookingExpirationScheduler scheduler;

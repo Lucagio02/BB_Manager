@@ -1,7 +1,14 @@
 <div class="rooms-container">
-  <div class="header-section">
-    <h1>Le Nostre Camere & Tariffe</h1>
-    <p class="subtitle">Scegli la sistemazione ideale per la tua vacanza. Tariffe trasparenti e calcolo dinamico in tempo reale.</p>
+  <!-- Hero editoriale costiera ispirata a Bagnara Vista Mare -->
+  <section class="coastal-hero">
+    <h1>B&amp;B Bagnara Calabra</h1>
+    <p>Accoglienza autentica sulla Costa Viola. Scopri le nostre camere, verifica le tariffe in tempo reale e prenota in pochi clic con pagamento sicuro o carta a garanzia.</p>
+    <a routerLink="/consigli" class="btn btn-outline">🌊 Scopri i Consigli &amp; Partner del Territorio</a>
+  </section>
+
+  <div class="header-section" style="text-align: center;">
+    <h2 style="font-style: italic; font-size: 1.8rem;">Le Nostre Camere &amp; Tariffe</h2>
+    <p class="subtitle">Tariffe trasparenti a persona per notte con calcolo dinamico da calendario.</p>
   </div>
 
   @if (errorMessage) {
@@ -28,7 +35,7 @@
         <div class="card room-card">
           <div class="room-image-container">
             @if (room.imageUrl) {
-              <img [src]="room.imageUrl" [alt]="room.nomeStanza" class="room-photo" />
+              <img [src]="resolveImageUrl(room.imageUrl)" [alt]="room.nomeStanza" class="room-photo" />
             } @else {
               <div class="room-image-placeholder">
                 <span class="room-icon">🛏️</span>
@@ -59,9 +66,9 @@
               <button
                 (click)="openBookingModal(room)"
                 [disabled]="!room.disponibile"
-                class="btn btn-accent"
+                class="btn btn-primary"
               >
-                📅 Calcola & Prenota
+                📅 Verifica &amp; Prenota
               </button>
             </div>
           </div>
@@ -69,6 +76,28 @@
       }
     </div>
   }
+
+  <!-- Fascia editoriale territorio in stile Bagnara Vista Mare -->
+  <section class="editorial-band">
+    <h2 style="font-style: italic;">Esplora le Bellezze di Bagnara Calabra</h2>
+    <p style="color: var(--text-muted); max-width: 680px; margin: 0 auto;">
+      A pochi passi dalla spiaggia e dal lungomare della Costa Viola, punto di partenza ideale per Scilla e Reggio Calabria.
+    </p>
+    <div class="editorial-grid">
+      <div class="editorial-item">
+        <h4>🌊 Mare e Sole</h4>
+        <p style="font-size: 0.9rem; color: var(--text-muted);">Acque cristalline, calette panoramiche e lidi convenzionati per i nostri ospiti.</p>
+      </div>
+      <div class="editorial-item">
+        <h4>🏛️ Storia e Cultura</h4>
+        <p style="font-size: 0.9rem; color: var(--text-muted);">Torre Ruggiero, i borghi costieri, Scilla e i Bronzi di Riace a breve distanza.</p>
+      </div>
+      <div class="editorial-item">
+        <h4>🍽️ Sapori Locali</h4>
+        <p style="font-size: 0.9rem; color: var(--text-muted);">Pesce spada alla bagnarota, torrone IGP e ristoranti tipici convenzionati.</p>
+      </div>
+    </div>
+  </section>
 </div>
 
 <!-- Modale di Preventivo e Prenotazione -->
@@ -121,7 +150,7 @@
           <select
             id="modal-ospiti"
             [(ngModel)]="numeroOspiti"
-            (change)="calculationResult = null"
+            (change)="calculationResult = null; syncExtraGuestsArray()"
             class="form-control"
           >
             @for (opt of getGuestOptions(selectedRoom); track opt) {
@@ -130,6 +159,33 @@
           </select>
           <small class="helper-text">La tariffa viene applicata a persona per ciascuna notte di soggiorno.</small>
         </div>
+
+        <!-- Nominativi eventuali ospiti aggiuntivi (BookingGuest) -->
+        @if (ospitiAggiuntivi.length > 0) {
+          <div class="form-group" style="background: #f8f9fb; padding: 12px; border-radius: 6px; border: 1px solid var(--border);">
+            <label style="margin-bottom: 8px;">👥 Nominativi Altri Ospiti (opzionale, oltre all'intestatario)</label>
+            @for (guest of ospitiAggiuntivi; track $index) {
+              <div class="form-row" style="margin-bottom: 8px;">
+                <div class="col">
+                  <input
+                    type="text"
+                    [(ngModel)]="guest.nome"
+                    [placeholder]="'Nome ospite ' + ($index + 2)"
+                    class="form-control"
+                  />
+                </div>
+                <div class="col">
+                  <input
+                    type="text"
+                    [(ngModel)]="guest.cognome"
+                    [placeholder]="'Cognome ospite ' + ($index + 2)"
+                    class="form-control"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+        }
 
         <div class="calc-btn-container">
           <button (click)="onCalculatePrice()" [disabled]="calculating" class="btn btn-secondary btn-block">
@@ -162,11 +218,11 @@
 
       <div class="modal-footer">
         <button (click)="closeBookingModal()" class="btn btn-secondary">Annulla</button>
-        
+
         <button
           (click)="onConfirmHold()"
           [disabled]="bookingLoading"
-          class="btn btn-accent"
+          class="btn btn-primary"
         >
           {{ bookingLoading ? 'Blocco stanza in corso...' : '🔒 Blocca Stanza per 10 min' }}
         </button>

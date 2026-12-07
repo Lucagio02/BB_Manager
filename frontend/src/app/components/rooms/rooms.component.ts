@@ -1,16 +1,17 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { RoomService } from '../../services/room.service';
 import { BookingService } from '../../services/booking.service';
 import { AuthService } from '../../services/auth.service';
 import { PriceCalculationResponse, Room } from '../../models/room.model';
+import { BookingGuest } from '../../models/booking.model';
 
 @Component({
   selector: 'app-rooms',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './rooms.component.html',
   styleUrl: './rooms.component.css'
 })
@@ -19,6 +20,7 @@ export class RoomsComponent implements OnInit {
   private bookingService = inject(BookingService);
   authService = inject(AuthService);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
 
   rooms: Room[] = [];
   loading = true;
@@ -30,6 +32,7 @@ export class RoomsComponent implements OnInit {
   checkIn = '';
   checkOut = '';
   numeroOspiti = 2;
+  ospitiAggiuntivi: BookingGuest[] = [];
 
   calculating = false;
   calculationResult: PriceCalculationResponse | null = null;
@@ -56,10 +59,12 @@ export class RoomsComponent implements OnInit {
       next: (data) => {
         this.rooms = data;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = 'Impossibile caricare le stanze: ' + (err.error?.message || err.message);
         this.loading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -70,6 +75,22 @@ export class RoomsComponent implements OnInit {
     this.calculationResult = null;
     this.calculationError = '';
     this.bookingError = '';
+    this.syncExtraGuestsArray();
+  }
+
+  syncExtraGuestsArray(): void {
+    const needed = Math.max(0, Number(this.numeroOspiti) - 1);
+    while (this.ospitiAggiuntivi.length < needed) {
+      this.ospitiAggiuntivi.push({ nome: '', cognome: '' });
+    }
+    if (this.ospitiAggiuntivi.length > needed) {
+      this.ospitiAggiuntivi = this.ospitiAggiuntivi.slice(0, needed);
+    }
+  }
+
+  resolveImageUrl(url?: string): string {
+    if (!url) return '';
+    return url.startsWith('/uploads/') ? `http://localhost:8080${url}` : url;
   }
 
   getGuestOptions(room: Room): number[] {
@@ -119,10 +140,12 @@ export class RoomsComponent implements OnInit {
       next: (res) => {
         this.calculating = false;
         this.calculationResult = res;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.calculating = false;
         this.calculationError = err.error?.message || 'Errore durante il calcolo del preventivo';
+        this.cdr.markForCheck();
       }
     });
   }
@@ -138,20 +161,27 @@ export class RoomsComponent implements OnInit {
     this.bookingLoading = true;
     this.bookingError = '';
 
+    const validExtraGuests = this.ospitiAggiuntivi
+      .map((g) => ({ nome: g.nome.trim(), cognome: g.cognome.trim() }))
+      .filter((g) => g.nome.length > 0 && g.cognome.length > 0);
+
     this.bookingService.createBooking({
       roomId: this.selectedRoom.id,
       checkIn: this.checkIn,
       checkOut: this.checkOut,
-      numeroOspiti: this.numeroOspiti
+      numeroOspiti: Number(this.numeroOspiti),
+      ospitiAggiuntivi: validExtraGuests.length > 0 ? validExtraGuests : undefined
     }).subscribe({
       next: (booking) => {
         this.bookingLoading = false;
         this.closeBookingModal();
+        this.cdr.markForCheck();
         this.router.navigate(['/my-bookings']);
       },
       error: (err) => {
         this.bookingLoading = false;
         this.bookingError = err.error?.message || 'Errore durante la prenotazione: la stanza potrebbe essere già occupata';
+        this.cdr.markForCheck();
       }
     });
   }
