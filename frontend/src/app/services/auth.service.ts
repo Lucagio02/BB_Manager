@@ -66,7 +66,6 @@ export class AuthService {
       await this.init();
     }
     if (!this.initialized) {
-      alert('Keycloak (http://localhost:8180) non è avviato. Apri Docker Desktop ed esegui "docker compose up -d" per effettuare l\'accesso.');
       return;
     }
     this.keycloak.login({
@@ -79,7 +78,6 @@ export class AuthService {
       await this.init();
     }
     if (!this.initialized) {
-      alert('Keycloak (http://localhost:8180) non è avviato. Apri Docker Desktop ed esegui "docker compose up -d" per registrarti.');
       return;
     }
     this.keycloak.register({

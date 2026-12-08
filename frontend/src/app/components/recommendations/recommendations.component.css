@@ -10,9 +10,10 @@
 }
 
 .header-section h1 {
-  color: #1e3a8a;
+  color: #242A4E;
   font-size: 2.2rem;
   font-weight: 800;
+  font-style: italic;
   margin-bottom: 12px;
 }
 
@@ -51,10 +52,10 @@
 }
 
 .category-btn.active {
-  background: #2563eb;
+  background: #242A4E;
   color: #ffffff;
-  border-color: #2563eb;
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+  border-color: #242A4E;
+  box-shadow: 0 4px 10px rgba(36, 42, 78, 0.25);
 }
 
 /* Loading & Empty states */
